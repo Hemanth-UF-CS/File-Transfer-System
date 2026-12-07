@@ -30,7 +30,7 @@ Followed by the raw file bytes (upload) or a size-prefixed response + file bytes
 
 - Thread-per-connection: `std::thread(...).detach()` on each `accept()`
 - Server log protected by `std::mutex` — no interleaved output
-- Each thread owns its socket fd and file stream — no shared mutable state during transfer
+- Uploads stage bytes in a unique temporary file and replace the destination atomically after a complete transfer. A concurrent download uses one opened file for both its size and contents. The last completed rename wins when uploads share a filename.
 
 ## Build
 
@@ -74,8 +74,13 @@ wait
 ## Test
 
 ```bash
-make && scripts/roundtrip_test.sh   # 5 MB upload + download, compared byte for byte (runs in CI)
+make && scripts/roundtrip_test.sh   # round trip and interrupted replacement checks (runs in CI)
 ```
+
+The connection protocol uses a native-layout header and provides no authentication
+or cryptographic integrity check. Demo instances are intended for trusted networks.
+A server crash may leave a hidden staging file under `uploads/`; after stopping
+the server, remove stale `.incoming-*` files to reclaim space.
 
 ## Tech
 
