@@ -65,7 +65,7 @@ static int do_upload(const char* host, const std::string& filepath) {
     resp = read_line(fd);
     std::cout << resp << "\n";
     close(fd);
-    return 0;
+    return resp.rfind("OK ", 0) == 0 ? 0 : 1;
 }
 
 static int do_download(const char* host, const std::string& fname) {

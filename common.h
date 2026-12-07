@@ -1,4 +1,5 @@
 #pragma once
+#include <cerrno>
 #include <cstdint>
 #include <string>
 #include <sys/socket.h>
@@ -17,7 +18,8 @@ struct FileHeader {
 inline bool send_all(int fd, const void* buf, size_t len) {
     const char* p = static_cast<const char*>(buf);
     while (len > 0) {
-        ssize_t n = send(fd, p, len, 0);
+        ssize_t n = send(fd, p, len, MSG_NOSIGNAL);
+        if (n < 0 && errno == EINTR) continue;
         if (n <= 0) return false;
         p += n; len -= n;
     }
@@ -28,6 +30,7 @@ inline bool recv_all(int fd, void* buf, size_t len) {
     char* p = static_cast<char*>(buf);
     while (len > 0) {
         ssize_t n = recv(fd, p, len, 0);
+        if (n < 0 && errno == EINTR) continue;
         if (n <= 0) return false;
         p += n; len -= n;
     }
